@@ -30,6 +30,19 @@ class NumFormatMaintainer {
     }
   }
 
+  /// Registers a number format that a workbook declared under a built-in-range
+  /// id (< 164).
+  ///
+  /// Custom formats authored through this library always get ids >= 164, but a
+  /// workbook produced elsewhere may legally declare a custom `numFmt` with a
+  /// lower id in its styles part and reference it from a cell. Such ids used to
+  /// be dropped while parsing, leaving the reference unresolved. This only adds
+  /// the format when the id is not already known, so genuine standard formats
+  /// are never overridden, and it does not affect the ids assigned on write.
+  void registerParsedFormat(int numFmtId, NumFormat format) {
+    _map.putIfAbsent(numFmtId, () => format);
+  }
+
   int findOrAdd(CustomNumFormat format) {
     var fmtId = _inverseMap[format];
     if (fmtId != null) {
