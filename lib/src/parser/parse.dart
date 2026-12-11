@@ -321,6 +321,12 @@ class Parser {
           if (numFmtId >= 164) {
             _excel._numFormats
                 .add(numFmtId, NumFormat.custom(formatCode: formatCode));
+          } else {
+            // A workbook may declare a custom format under a built-in-range id
+            // (< 164) and reference it from a cell. Keep it so the reference
+            // resolves instead of crashing / losing the format.
+            _excel._numFormats.registerParsedFormat(
+                numFmtId, NumFormat.custom(formatCode: formatCode));
           }
         });
       });

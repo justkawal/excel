@@ -1101,4 +1101,28 @@ void main() {
       reason: 'Decoding the file should not throw any exception',
     );
   });
+
+  test('Decode file that references a custom numFmtId below 164', () {
+    // A workbook may both declare and reference a custom number format whose
+    // id falls in the built-in range (< 164). Such ids were dropped while
+    // parsing `numFmts`, so the referencing style resolved to `null` and
+    // decoding threw / lost the format.
+    var file = './test/test_resources/customNumFmtIdReferencedBelow164.xlsx';
+    var bytes = File(file).readAsBytesSync();
+
+    late Excel excel;
+    expect(
+      () => excel = Excel.decodeBytes(bytes),
+      returnsNormally,
+      reason: 'Decoding a workbook that references a custom numFmtId < 164 '
+          'must not throw.',
+    );
+
+    final cell = excel.tables['Sheet1']!.cell(CellIndex.indexByString('E2'));
+    expect(cell.value, equals(DoubleCellValue(0.123)));
+    expect(
+      cell.cellStyle?.numberFormat,
+      equals(CustomNumericNumFormat(formatCode: '0.0%')),
+    );
+  });
 }
