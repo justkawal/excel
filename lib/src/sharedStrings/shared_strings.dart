@@ -16,7 +16,7 @@ class _SharedStringsMaintainer {
     final newSharedString = SharedString(
         node: XmlElement(XmlName('si'), [], [
       XmlElement(XmlName('t'),
-          [XmlAttribute(XmlName("space", "xml"), "preserve")], [XmlText(val)]),
+          [XmlAttribute(XmlName("xml:space"), "preserve")], [XmlText(val)]),
     ]));
 
     add(newSharedString, val);
