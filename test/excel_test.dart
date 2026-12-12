@@ -1101,4 +1101,45 @@ void main() {
       reason: 'Decoding the file should not throw any exception',
     );
   });
+
+  group('Shared string indexes', () {
+    test('duplicate entries in a file keep their position', () {
+      final excel = Excel.createExcel();
+      excel['Sheet1'].appendRow(
+          [TextCellValue('a'), TextCellValue('b'), TextCellValue('c')]);
+
+      // Turn the entries a, b, c into a, a, c.
+      final source = ZipDecoder().decodeBytes(excel.encode()!);
+      final archive = Archive();
+      for (final file in source.files) {
+        var content = file.content as List<int>;
+        if (file.name == 'xl/sharedStrings.xml') {
+          content =
+              utf8.encode(utf8.decode(content).replaceFirst('>b<', '>a<'));
+        }
+        archive.addFile(ArchiveFile(file.name, content.length, content));
+      }
+
+      List<String> read(List<int> bytes) => Excel.decodeBytes(bytes)['Sheet1']
+          .rows
+          .first
+          .map((cell) => cell!.value.toString())
+          .toList();
+
+      final bytes = ZipEncoder().encode(archive);
+      expect(read(bytes), ['a', 'a', 'c']);
+      expect(read(Excel.decodeBytes(bytes).encode()!), ['a', 'a', 'c']);
+    });
+
+    test('strings that differ only in line endings do not shift others', () {
+      final excel = Excel.createExcel();
+      excel['Sheet1'].appendRow([
+        TextCellValue('a\nb'),
+        TextCellValue('a\r\nb'),
+        TextCellValue('last'),
+      ]);
+      final row = Excel.decodeBytes(excel.encode()!)['Sheet1'].rows.first;
+      expect(row[2]!.value.toString(), 'last');
+    });
+  });
 }
