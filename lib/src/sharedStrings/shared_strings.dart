@@ -5,7 +5,6 @@ class _SharedStringsMaintainer {
       <SharedString, _IndexingHolder>{};
   final Map<String, SharedString> _mapString = <String, SharedString>{};
   final List<SharedString> _list = <SharedString>[];
-  int _index = 0;
 
   _SharedStringsMaintainer._();
 
@@ -29,8 +28,20 @@ class _SharedStringsMaintainer {
     _map.putIfAbsent(val, () {
       _mapString[key] = val;
       _list.add(val);
-      return _IndexingHolder(_index++);
+      return _IndexingHolder(_list.length - 1);
     });
+  }
+
+  /// Adds a string read from a file.
+  ///
+  /// Cells refer to shared strings by their position in the file, so every
+  /// entry has to keep its slot in [_list], even if it duplicates another one.
+  void addParsed(SharedString val, String key) {
+    final isDuplicate = _map.containsKey(val);
+    add(val, key);
+    if (isDuplicate) {
+      _list.add(val);
+    }
   }
 
   int indexOf(SharedString val) {
@@ -46,7 +57,6 @@ class _SharedStringsMaintainer {
   }
 
   void clear() {
-    _index = 0;
     _list.clear();
     _map.clear();
     _mapString.clear();
